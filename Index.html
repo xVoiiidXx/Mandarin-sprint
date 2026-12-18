@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mandarin 500 · 14-Day Sprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            zh: ['"Noto Sans SC"', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+          },
+          colors: {
+            slatebg: '#0b0f17',
+            surface: '#111827',
+            surface2: '#1a2234',
+            line: '#243044',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0f17;
+      color: #f1f5f9;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-zh {
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.3rem;
+      height: 1.25rem;
+      padding: 0 0.3rem;
+      font-size: 0.65rem;
+      font-weight: 600;
+      border-radius: 0.3rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Compact Header & Manual Day Selector -->
+  <header class="sticky top-0 z-30 bg-[#0b0f17]/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-zh text-base sm:text-lg font-bold text-sky-400">中文</span>
+        <h1 class="text-sm font-semibold tracking-tight text-slate-100">Mandarin 500</h1>
+      </div>
+
+      <!-- Manual Day Selector -->
+      <div class="flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-lg p-0.5">
+        <button id="btn-day-prev" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold transition" title="Previous Day" aria-label="Previous Day">‹</button>
+        <select id="day-select" class="bg-transparent text-xs font-semibold text-sky-300 focus:outline-none cursor-pointer px-1 py-0.5" aria-label="Select Day">
+          <!-- Days 1-14 injected by JS -->
+        </select>
+        <button id="btn-day-next" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold transition" title="Next Day" aria-label="Next Day">›</button>
+      </div>
+
+      <!-- Compact Progress Stats -->
+      <div class="hidden sm:flex items-center gap-3 text-[11px]">
+        <div class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-slate-400">Mastered:</span>
+          <span id="stat-mastered" class="font-semibold text-slate-100">0</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="text-slate-400">Miss:</span>
+          <span id="stat-missed" class="font-semibold text-amber-300">0</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-slate-400">Day:</span>
+          <span id="stat-total" class="font-semibold text-slate-100">36</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thin Mastery Bar -->
+    <div class="w-full h-1 bg-slate-800/80 flex overflow-hidden">
+      <div id="bar-mastered" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+      <div id="bar-missed" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-4xl mx-auto px-3 sm:px-5 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+      <button data-tab="drill" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-sky-400 text-sky-400 whitespace-nowrap transition">Drill</button>
+      <button data-tab="tones" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">Tone Trainer</button>
+      <button data-tab="list" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">Word List</button>
+      <button data-tab="settings" class="tab-btn px-3 py-2 text-xs font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">Import / Settings</button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col">
+
+    <!-- Speech warning banner (hidden if zh voice found or unsupported) -->
+    <div id="voice-banner" class="hidden mb-3 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-700/50 text-amber-200 text-xs flex items-center justify-between gap-3">
+      <span id="voice-banner-text">Using browser default speech synthesis. For best Mandarin pronunciation, select a <code>zh-CN</code> voice in <strong>Import / Settings</strong>.</span>
+      <button onclick="document.getElementById('voice-banner').classList.add('hidden')" class="text-amber-300 hover:text-white font-semibold shrink-0">Dismiss</button>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-lg bg-slate-800 border border-slate-600 text-slate-100 text-xs font-medium shadow-xl transition-opacity"></div>
+
+    <!-- ==================== TAB 1: DRILL ==================== -->
+    <section id="tab-drill" class="tab-panel flex flex-col gap-2.5 flex-1">
+
+      <!-- Subset Selector Bar (6-word subsets + All 36 + Miss Pile) -->
+      <div class="bg-surface border border-line rounded-xl p-2 sm:p-2.5 space-y-2">
+        <div id="subset-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Subset pills injected by JS -->
+        </div>
+
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" id="toggle-pinyin" checked class="accent-sky-400 rounded">
+              Pinyin
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" id="toggle-meaning-front" class="accent-sky-400 rounded">
+              Meaning on Front
+            </label>
+          </div>
+          <span id="active-queue-label" class="text-[11px] font-medium text-sky-400">Set 1 (1–6)</span>
+        </div>
+      </div>
+
+      <!-- Subset Mastered Banner -->
+      <div id="subset-complete-banner" class="hidden bg-emerald-950/50 border border-emerald-600/50 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm text-emerald-200 font-medium">
+          Subset mastered! Ready to branch forward.
+        </div>
+        <button id="btn-next-subset" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
+          Next Subset →
+        </button>
+      </div>
+
+      <!-- Empty Day State (for Days 2–14 without imported words) -->
+      <div id="empty-day-state" class="hidden bg-surface border border-line rounded-2xl p-8 text-center space-y-3 my-2">
+        <div class="font-zh text-3xl text-slate-500">待学</div>
+        <div id="empty-day-title" class="text-base font-semibold text-slate-100">No words loaded for Day 2 yet</div>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">Switch back to <strong>Day 1</strong> to practice your 36 core words, or paste this day's vocabulary batch in <strong>Import / Settings</strong>.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <button onclick="setDay(1)" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-medium transition">Go to Day 1</button>
+          <button onclick="openImportForCurrentDay()" class="px-4 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-medium transition">Import Words for This Day</button>
+        </div>
+      </div>
+
+      <!-- Empty Miss Pile State -->
+      <div id="empty-miss-state" class="hidden bg-surface border border-line rounded-2xl p-8 text-center space-y-3 my-2">
+        <div class="text-base font-semibold text-emerald-300">Miss Pile is empty.</div>
+        <p class="text-xs sm:text-sm text-slate-400">You have cleared every missed word for this day. Switch to a subset or <strong>All 36</strong> to keep drilling.</p>
+        <button onclick="setQueueMode('set-0')" class="mt-1 px-4 py-2 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-200 text-xs font-medium hover:bg-sky-500/30 transition">Return to Set 1</button>
+      </div>
+
+      <!-- Flashcard Surface (Sized to fit cleanly above the fold with buttons) -->
+      <div id="card-container" class="bg-surface border border-line rounded-2xl px-4 sm:px-7 py-4 sm:py-5 shadow-lg flex flex-col justify-between min-h-[250px] sm:min-h-[290px] transition">
+        <!-- Top Meta -->
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span id="card-index" class="font-mono text-slate-300">#1</span>
+            <span id="card-status-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-medium">New</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="btn-prev" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition" title="Previous">←</button>
+            <button id="btn-next" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition" title="Next">→</button>
+          </div>
+        </div>
+
+        <!-- Center Content -->
+        <div class="flex-1 flex flex-col items-center justify-center text-center my-2 cursor-pointer" id="card-face">
+          <div id="card-hanzi" class="font-zh text-5xl sm:text-6xl font-bold tracking-wide text-white mb-1.5 select-all">我</div>
+          <div id="card-pinyin" class="text-lg sm:text-xl font-medium text-sky-400 tracking-wide">wǒ</div>
+          <div id="card-front-meaning" class="hidden text-sm text-slate-300 mt-1">I / me</div>
+
+          <!-- Revealed Back Section -->
+          <div id="card-back" class="hidden w-full max-w-xl mt-3 pt-3 border-t border-slate-800 space-y-2">
+            <div id="card-meaning" class="text-lg sm:text-xl font-semibold text-emerald-300">I / me</div>
+            <div class="bg-surface2/80 border border-slate-700/70 rounded-xl p-2.5 sm:p-3 text-left flex items-center justify-between gap-3">
+              <div>
+                <div id="card-example-zh" class="font-zh text-base sm:text-lg text-slate-100 font-medium leading-snug">我想去。</div>
+                <div id="card-example-py" class="text-xs sm:text-sm text-sky-300/90 mt-0.5">Wǒ xiǎng qù.</div>
+                <div id="card-example-en" class="text-xs text-slate-400 mt-0.5">I want to go.</div>
+              </div>
+              <button id="btn-audio-example" class="shrink-0 inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-100 transition">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+                <span class="hidden sm:inline">Example</span>
+              </button>
+            </div>
+          </div>
+
+          <p id="card-tap-hint" class="text-[11px] text-slate-500 mt-3">Tap card or <span class="kbd">Space</span> to reveal</p>
+        </div>
+
+        <!-- Audio Controls Row -->
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-2.5 border-t border-slate-800/80">
+          <button id="btn-audio-normal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 text-xs sm:text-sm font-medium transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+            Listen
+            <span class="kbd ml-0.5 hidden sm:inline-flex">A</span>
+          </button>
+
+          <button id="btn-audio-slow" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-medium transition">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
+            Slow 0.6×
+            <span class="kbd ml-0.5 hidden sm:inline-flex">S</span>
+          </button>
+
+          <button id="btn-flip" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs sm:text-sm font-medium transition">
+            Reveal / Hide
+            <span class="kbd ml-0.5 hidden sm:inline-flex">Space</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Large Thumb-Friendly Action Buttons (Always visible on same screen) -->
+      <div id="grade-row" class="grid grid-cols-2 gap-3 pt-0.5">
+        <button id="btn-grade-missed" class="flex items-center justify-center gap-2 py-4 sm:py-5 px-4 rounded-2xl bg-rose-600/20 hover:bg-rose-600/35 active:scale-[0.98] border-2 border-rose-500/70 text-rose-100 font-bold text-base sm:text-lg shadow-lg transition">
+          <span>Missed</span>
+          <span class="kbd border-rose-500/60 bg-rose-950/80 text-rose-200 hidden sm:inline-flex">1</span>
+        </button>
+        <button id="btn-grade-got" class="flex items-center justify-center gap-2 py-4 sm:py-5 px-4 rounded-2xl bg-emerald-600/25 hover:bg-emerald-600/40 active:scale-[0.98] border-2 border-emerald-500/80 text-emerald-100 font-bold text-base sm:text-lg shadow-lg transition">
+          <span>Got It</span>
+          <span class="kbd border-emerald-500/60 bg-emerald-950/80 text-emerald-200 hidden sm:inline-flex">2</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TONE TRAINER ==================== -->
+    <section id="tab-tones" class="tab-panel hidden space-y-5">
+      <div class="bg-surface border border-line rounded-xl p-5">
+        <h2 class="text-base font-semibold text-slate-100">4 + 1 Tone Calibration Pad</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Click any card to hear the Mandarin contour. Notice how pitch height and movement change the meaning completely.</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-5" id="tone-pad">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <div class="bg-surface border border-line rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-slate-100">Day 1 Tone-Sandhi Rules (Real-Speech Shifts)</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Mandarin shifts certain tones when spoken next to each other. Click to hear how native speech actually sounds.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="sandhi-pad">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WORD LIST ==================== -->
+    <section id="tab-list" class="tab-panel hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-line rounded-xl p-4">
+        <input id="search-input" type="text" placeholder="Search Hanzi, Pinyin, or English..." class="w-full sm:w-72 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button data-filter="all" class="filter-btn text-xs font-medium px-3 py-1.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40">All</button>
+          <button data-filter="new" class="filter-btn text-xs font-medium px-3 py-1.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">New</button>
+          <button data-filter="missed" class="filter-btn text-xs font-medium px-3 py-1.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Missed</button>
+          <button data-filter="mastered" class="filter-btn text-xs font-medium px-3 py-1.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Mastered</button>
+        </div>
+      </div>
+
+      <div class="bg-surface border border-line rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400 border-b border-line">
+              <tr>
+                <th class="py-3 px-4 w-12">#</th>
+                <th class="py-3 px-4">Word</th>
+                <th class="py-3 px-4">Meaning</th>
+                <th class="py-3 px-4 hidden md:table-cell">Example Phrase</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Audio</th>
+              </tr>
+            </thead>
+            <tbody id="word-table-body" class="divide-y divide-slate-800/80">
+              <!-- Injected by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: IMPORT / SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <!-- Speech Settings -->
+      <div class="bg-surface border border-line rounded-xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-slate-100">Speech Synthesis (Web Speech API)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="space-y-2">
+            <label for="voice-select" class="block text-xs font-medium text-slate-300">Mandarin Voice (zh-CN preferred)</label>
+            <select id="voice-select" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-sky-500">
+              <option value="">Loading voices...</option>
+            </select>
+            <p class="text-[11px] text-slate-500">Voices depend on your OS and browser (macOS/iOS Safari, Chrome, and Edge include high-quality Chinese voices).</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="rate-slider" class="text-xs font-medium text-slate-300">Default Playback Rate</label>
+              <span id="rate-label" class="text-xs font-mono text-sky-400">0.85× (Clear)</span>
+            </div>
+            <input id="rate-slider" type="range" min="0.5" max="1.2" step="0.05" value="0.85" class="w-full accent-sky-400">
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="setRatePreset(0.6)" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:border-sky-500">0.6× Slow</button>
+              <button onclick="setRatePreset(0.85)" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:border-sky-500">0.85× Clear</button>
+              <button onclick="setRatePreset(1.0)" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:border-sky-500">1.0× Normal</button>
+            </div>
+          </div>
+        </div>
+        <button onclick="speak('你好，今天我们学习中文。')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-medium transition">
+          Test Selected Voice
+        </button>
+      </div>
+
+      <!-- Import Day 2-14 Words -->
+      <div class="bg-surface border border-line rounded-xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100">Import Words into a Day</h2>
+            <p class="text-xs text-slate-400 mt-1">Paste pipe-separated lines (<code class="text-sky-300">hanzi | pinyin | meaning | example | exPinyin | exMeaning</code>) or a JSON array.</p>
+          </div>
+          <select id="import-day-select" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-sky-300 focus:outline-none focus:border-sky-500">
+            <!-- Days 1-14 injected by JS -->
+          </select>
+        </div>
+
+        <textarea id="import-textarea" rows="6" placeholder="茶 | chá | tea | 我想喝茶。 | Wǒ xiǎng hē chá. | I want to drink tea.&#10;朋友 | péngyou | friend | 他是我的朋友。 | Tā shì wǒ de péngyou. | He is my friend." class="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm font-mono text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500"></textarea>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btn-import" class="px-4 py-2 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/50 text-emerald-200 text-xs sm:text-sm font-medium transition">Append Words to Selected Day</button>
+          <span class="text-[11px] text-slate-500">Duplicates by Hanzi within the sprint are skipped automatically.</span>
+        </div>
+      </div>
+
+      <!-- Progress Reset -->
+      <div class="bg-surface border border-line rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-100">Reset Progress & Data</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Clear your Miss Pile and mastery marks, or restore the original 36 Day 1 words.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-reset-progress" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-medium transition">Reset Progress</button>
+          <button id="btn-reset-all" class="px-3.5 py-2 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 border border-rose-700/60 text-rose-200 text-xs font-medium transition">Factory Reset (Day 1)</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Pre-loaded 36 Day 1 words from the sprint
+    const DEFAULT_WORDS = [
+      { id: 1, day: 1, hanzi: '我', pinyin: 'wǒ', meaning: 'I / me', example: '我想去。', exPinyin: 'Wǒ xiǎng qù.', exMeaning: 'I want to go.' },
+      { id: 2, day: 1, hanzi: '你', pinyin: 'nǐ', meaning: 'you', example: '你好吗？', exPinyin: 'Nǐ hǎo ma?', exMeaning: 'How are you?' },
+      { id: 3, day: 1, hanzi: '他 / 她', pinyin: 'tā', meaning: 'he / she', example: '她在工作。', exPinyin: 'Tā zài gōngzuò.', exMeaning: 'She is working.' },
+      { id: 4, day: 1, hanzi: '我们', pinyin: 'wǒmen', meaning: 'we / us', example: '我们走吧。', exPinyin: 'Wǒmen zǒu ba.', exMeaning: "Let's go." },
+      { id: 5, day: 1, hanzi: '是', pinyin: 'shì', meaning: 'to be / yes', example: '这是水。', exPinyin: 'Zhè shì shuǐ.', exMeaning: 'This is water.' },
+      { id: 6, day: 1, hanzi: '有', pinyin: 'yǒu', meaning: 'to have / there is', example: '我有时间。', exPinyin: 'Wǒ yǒu shíjiān.', exMeaning: 'I have time.' },
+      { id: 7, day: 1, hanzi: '不', pinyin: 'bù', meaning: 'not / no', example: '我不去。', exPinyin: 'Wǒ bù qù.', exMeaning: "I'm not going." },
+      { id: 8, day: 1, hanzi: '很', pinyin: 'hěn', meaning: 'very (often links adj.)', example: '今天很冷。', exPinyin: 'Jīntiān hěn lěng.', exMeaning: 'Today is very cold.' },
+      { id: 9, day: 1, hanzi: '什么', pinyin: 'shénme', meaning: 'what', example: '这是什么？', exPinyin: 'Zhè shì shénme?', exMeaning: 'What is this?' },
+      { id: 10, day: 1, hanzi: '谁', pinyin: 'shéi / shuí', meaning: 'who', example: '那是谁？', exPinyin: 'Nà shì shéi?', exMeaning: 'Who is that?' },
+      { id: 11, day: 1, hanzi: '哪', pinyin: 'nǎ', meaning: 'which / where', example: '你去哪儿？', exPinyin: 'Nǐ qù nǎr?', exMeaning: 'Where are you going?' },
+      { id: 12, day: 1, hanzi: '想', pinyin: 'xiǎng', meaning: 'want to / think', example: '我想喝茶。', exPinyin: 'Wǒ xiǎng hē chá.', exMeaning: 'I want to drink tea.' },
+      { id: 13, day: 1, hanzi: '要', pinyin: 'yào', meaning: 'want / need / will', example: '我要这个。', exPinyin: 'Wǒ yào zhège.', exMeaning: 'I want this one.' },
+      { id: 14, day: 1, hanzi: '去', pinyin: 'qù', meaning: 'to go', example: '明天我去。', exPinyin: 'Míngtiān wǒ qù.', exMeaning: "I'm going tomorrow." },
+      { id: 15, day: 1, hanzi: '来', pinyin: 'lái', meaning: 'to come', example: '请进来。', exPinyin: 'Qǐng jìnlái.', exMeaning: 'Please come in.' },
+      { id: 16, day: 1, hanzi: '这', pinyin: 'zhè', meaning: 'this', example: '这是什么？', exPinyin: 'Zhè shì shénme?', exMeaning: 'What is this?' },
+      { id: 17, day: 1, hanzi: '那', pinyin: 'nà', meaning: 'that', example: '那是谁？', exPinyin: 'Nà shì shéi?', exMeaning: 'Who is that?' },
+      { id: 18, day: 1, hanzi: '吗', pinyin: 'ma', meaning: '(yes/no question particle)', example: '你好吗？', exPinyin: 'Nǐ hǎo ma?', exMeaning: 'How are you?' },
+      { id: 19, day: 1, hanzi: '呢', pinyin: 'ne', meaning: '(follow-up / "what about..." particle)', example: '你呢？', exPinyin: 'Nǐ ne?', exMeaning: 'What about you?' },
+      { id: 20, day: 1, hanzi: '的', pinyin: 'de', meaning: '(possessive / linker particle)', example: '我的时间', exPinyin: 'wǒ de shíjiān', exMeaning: 'my time' },
+      { id: 21, day: 1, hanzi: '在', pinyin: 'zài', meaning: 'at / in / currently doing', example: '我在家。', exPinyin: 'Wǒ zài jiā.', exMeaning: 'I am at home.' },
+      { id: 22, day: 1, hanzi: '好', pinyin: 'hǎo', meaning: 'good / well / OK', example: '很好。', exPinyin: 'Hěn hǎo.', exMeaning: 'Very good.' },
+      { id: 23, day: 1, hanzi: '大', pinyin: 'dà', meaning: 'big / large', example: '很大', exPinyin: 'hěn dà', exMeaning: 'very big' },
+      { id: 24, day: 1, hanzi: '小', pinyin: 'xiǎo', meaning: 'small / little', example: '很小', exPinyin: 'hěn xiǎo', exMeaning: 'very small' },
+      { id: 25, day: 1, hanzi: '多', pinyin: 'duō', meaning: 'many / much', example: '很多', exPinyin: 'hěn duō', exMeaning: 'a lot / many' },
+      { id: 26, day: 1, hanzi: '少', pinyin: 'shǎo', meaning: 'few / little (amount)', example: '很少', exPinyin: 'hěn shǎo', exMeaning: 'very few' },
+      { id: 27, day: 1, hanzi: '今天', pinyin: 'jīntiān', meaning: 'today', example: '今天很好。', exPinyin: 'Jīntiān hěn hǎo.', exMeaning: 'Today is good.' },
+      { id: 28, day: 1, hanzi: '明天', pinyin: 'míngtiān', meaning: 'tomorrow', example: '明天我去。', exPinyin: 'Míngtiān wǒ qù.', exMeaning: "I'll go tomorrow." },
+      { id: 29, day: 1, hanzi: '昨天', pinyin: 'zuótiān', meaning: 'yesterday', example: '昨天我不在。', exPinyin: 'Zuótiān wǒ bù zài.', exMeaning: "I wasn't there yesterday." },
+      { id: 30, day: 1, hanzi: '现在', pinyin: 'xiànzài', meaning: 'now', example: '现在走吧。', exPinyin: 'Xiànzài zǒu ba.', exMeaning: "Let's go now." },
+      { id: 31, day: 1, hanzi: '吃', pinyin: 'chī', meaning: 'to eat', example: '我想吃。', exPinyin: 'Wǒ xiǎng chī.', exMeaning: 'I want to eat.' },
+      { id: 32, day: 1, hanzi: '喝', pinyin: 'hē', meaning: 'to drink', example: '我要喝水。', exPinyin: 'Wǒ yào hē shuǐ.', exMeaning: 'I want to drink water.' },
+      { id: 33, day: 1, hanzi: '水', pinyin: 'shuǐ', meaning: 'water', example: '喝水', exPinyin: 'hē shuǐ', exMeaning: 'drink water' },
+      { id: 34, day: 1, hanzi: '家', pinyin: 'jiā', meaning: 'home / family', example: '我回家。', exPinyin: 'Wǒ huí jiā.', exMeaning: "I'm going home." },
+      { id: 35, day: 1, hanzi: '人', pinyin: 'rén', meaning: 'person / people', example: '很多人', exPinyin: 'hěn duō rén', exMeaning: 'many people' },
+      { id: 36, day: 1, hanzi: '东西', pinyin: 'dōngxi', meaning: 'thing / stuff', example: '这是什么东西？', exPinyin: 'Zhè shì shénme dōngxi?', exMeaning: 'What thing is this?' },
+    ];
+
+    // Tone Trainer Data
+    const TONES_DATA = [
+      { label: '1st Tone', hanzi: '妈', pinyin: 'mā', meaning: 'mother', cue: 'High & flat (55)', path: 'M 10 20 L 90 20', color: '#38bdf8' },
+      { label: '2nd Tone', hanzi: '麻', pinyin: 'má', meaning: 'hemp', cue: 'Rising mid → high (35)', path: 'M 10 45 L 90 18', color: '#34d399' },
+      { label: '3rd Tone', hanzi: '马', pinyin: 'mǎ', meaning: 'horse', cue: 'Low dip & rise (214)', path: 'M 10 50 Q 45 78 90 30', color: '#fbbf24' },
+      { label: '4th Tone', hanzi: '骂', pinyin: 'mà', meaning: 'scold', cue: 'Sharp drop (51)', path: 'M 10 18 L 90 68', color: '#f87171' },
+      { label: 'Neutral', hanzi: '吗', pinyin: 'ma', meaning: 'question ?', cue: 'Light & short', path: 'M 38 44 L 62 44', color: '#94a3b8' },
+    ];
+
+    const SANDHI_DATA = [
+      {
+        title: 'Two 3rd Tones in a Row (3 + 3 → 2 + 3)',
+        hanzi: '你好',
+        written: 'nǐ hǎo',
+        spoken: 'ní hǎo',
+        meaning: 'Hello',
+        note: 'The first syllable rises smoothly like a 2nd tone before the low second syllable.'
+      },
+      {
+        title: '不 (bù) Before a 4th Tone (4 + 4 → 2 + 4)',
+        hanzi: '不去',
+        written: 'bù qù',
+        spoken: 'bú qù',
+        meaning: 'Not going',
+        note: '不 shifts up from 4th tone to 2nd tone whenever followed by another 4th-tone syllable.'
+      }
+    ];
+
+    const SUBSET_SIZE = 6;
+    const STORAGE_KEY = 'mandarin_500_sprint_v2';
+
+    let state = {
+      words: [],
+      status: {}, // id -> 'new' | 'missed' | 'mastered'
+      voiceURI: '',
+      rate: 0.85,
+      currentDay: 1,
+      queueMode: 'set-0', // 'set-0'..'set-N' | 'all' | 'missed'
+      currentIndex: 0,
+      flipped: false,
+      listFilter: 'all',
+      searchQuery: ''
+    };
+
+    let availableVoices = [];
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('mandarin_500_sprint_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.words = Array.isArray(parsed.words) && parsed.words.length
+            ? parsed.words.map(w => ({ ...w, day: w.day || 1 }))
+            : [...DEFAULT_WORDS];
+          state.status = parsed.status || {};
+          state.voiceURI = parsed.voiceURI || '';
+          state.rate = typeof parsed.rate === 'number' ? parsed.rate : 0.85;
+          state.currentDay = typeof parsed.currentDay === 'number' ? parsed.currentDay : 1;
+        } else {
+          state.words = [...DEFAULT_WORDS];
+        }
+      } catch (e) {
+        state.words = [...DEFAULT_WORDS];
+      }
+      state.words.forEach(w => {
+        if (!w.day) w.day = 1;
+        if (!state.status[w.id]) state.status[w.id] = 'new';
+      });
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          words: state.words,
+          status: state.status,
+          voiceURI: state.voiceURI,
+          rate: state.rate,
+          currentDay: state.currentDay
+        }));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    // Populate Day 1–14 dropdowns
+    function initDaySelectors() {
+      const daySel = document.getElementById('day-select');
+      const importSel = document.getElementById('import-day-select');
+      daySel.innerHTML = '';
+      importSel.innerHTML = '';
+      for (let d = 1; d <= 14; d++) {
+        const opt1 = document.createElement('option');
+        opt1.value = d;
+        opt1.textContent = `Day ${d}`;
+        opt1.className = 'bg-slate-900 text-slate-100';
+        daySel.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = d;
+        opt2.textContent = `Target: Day ${d}`;
+        opt2.className = 'bg-slate-900 text-slate-100';
+        importSel.appendChild(opt2);
+      }
+      daySel.value = state.currentDay;
+      importSel.value = state.currentDay;
+    }
+
+    function getDayWords(day = state.currentDay) {
+      return state.words.filter(w => (w.day || 1) === day);
+    }
+
+    function getSubsets(dayWords) {
+      const subsets = [];
+      for (let i = 0; i < dayWords.length; i += SUBSET_SIZE) {
+        subsets.push(dayWords.slice(i, i + SUBSET_SIZE));
+      }
+      return subsets;
+    }
+
+    function setDay(day) {
+      const clamped = Math.max(1, Math.min(14, Number(day) || 1));
+      state.currentDay = clamped;
+      state.queueMode = 'set-0';
+      state.currentIndex = 0;
+      state.flipped = false;
+      document.getElementById('day-select').value = clamped;
+      document.getElementById('import-day-select').value = clamped;
+      saveState();
+      updateStats();
+      renderSubsetBar();
+      renderCard();
+      renderWordList();
+    }
+
+    function openImportForCurrentDay() {
+      document.getElementById('import-day-select').value = state.currentDay;
+      document.querySelector('[data-tab="settings"]').click();
+      document.getElementById('import-textarea').focus();
+    }
+
+    // Web Speech API setup
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) {
+        const banner = document.getElementById('voice-banner');
+        document.getElementById('voice-banner-text').textContent = 'Web Speech API is not supported in this browser. Try Chrome, Edge, or Safari for audio.';
+        banner.classList.remove('hidden');
+        return;
+      }
+
+      availableVoices = window.speechSynthesis.getVoices();
+      const select = document.getElementById('voice-select');
+      select.innerHTML = '';
+
+      const zhVoices = availableVoices.filter(v => /zh|cmn|chinese/i.test(v.lang) || /chinese|mandarin/i.test(v.name));
+      const otherVoices = availableVoices.filter(v => !zhVoices.includes(v));
+
+      if (zhVoices.length === 0) {
+        document.getElementById('voice-banner').classList.remove('hidden');
+      } else {
+        document.getElementById('voice-banner').classList.add('hidden');
+      }
+
+      const addOption = (v, labelSuffix = '') => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})${labelSuffix}`;
+        select.appendChild(opt);
+      };
+
+      zhVoices.forEach(v => addOption(v, ' ★'));
+      otherVoices.forEach(v => addOption(v));
+
+      if (!state.voiceURI || !availableVoices.some(v => v.voiceURI === state.voiceURI)) {
+        const preferred = zhVoices.find(v => /zh[-_]CN/i.test(v.lang)) || zhVoices[0];
+        if (preferred) state.voiceURI = preferred.voiceURI;
+      }
+      if (state.voiceURI) select.value = state.voiceURI;
+    }
+
+    function speak(text, overrideRate = null) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Audio not supported in this browser');
+        return;
+      }
+      const cleanText = String(text).split('/')[0].trim();
+      window.speechSynthesis.cancel();
+
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = 'zh-CN';
+      utter.rate = overrideRate !== null ? overrideRate : state.rate;
+
+      const selectedVoice = availableVoices.find(v => v.voiceURI === state.voiceURI);
+      if (selectedVoice) utter.voice = selectedVoice;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function setRatePreset(val) {
+      state.rate = val;
+      document.getElementById('rate-slider').value = val;
+      updateRateLabel();
+      saveState();
+    }
+
+    function updateRateLabel() {
+      const r = parseFloat(state.rate);
+      let desc = 'Custom';
+      if (r <= 0.65) desc = 'Slow';
+      else if (r <= 0.9) desc = 'Clear';
+      else if (r <= 1.05) desc = 'Normal';
+      else desc = 'Fast';
+      document.getElementById('rate-label').textContent = `${r.toFixed(2)}× (${desc})`;
+    }
+
+    // Queue helpers
+    function getActiveQueue() {
+      const dayWords = getDayWords();
+      if (state.queueMode === 'all') return dayWords;
+      if (state.queueMode === 'missed') {
+        return dayWords.filter(w => state.status[w.id] === 'missed');
+      }
+      if (state.queueMode.startsWith('set-')) {
+        const idx = parseInt(state.queueMode.split('-')[1], 10);
+        const subsets = getSubsets(dayWords);
+        return subsets[idx] || dayWords;
+      }
+      return dayWords;
+    }
+
+    function updateStats() {
+      const dayWords = getDayWords();
+      const total = dayWords.length;
+      const mastered = dayWords.filter(w => state.status[w.id] === 'mastered').length;
+      const missed = dayWords.filter(w => state.status[w.id] === 'missed').length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-mastered').textContent = mastered;
+      document.getElementById('stat-missed').textContent = missed;
+
+      const pctM = total ? (mastered / total) * 100 : 0;
+      const pctMiss = total ? (missed / total) * 100 : 0;
+      document.getElementById('bar-mastered').style.width = `${pctM}%`;
+      document.getElementById('bar-missed').style.width = `${pctMiss}%`;
+    }
+
+    function renderSubsetBar() {
+      const bar = document.getElementById('subset-bar');
+      const dayWords = getDayWords();
+      const subsets = getSubsets(dayWords);
+      const missedCount = dayWords.filter(w => state.status[w.id] === 'missed').length;
+      const allMastered = dayWords.filter(w => state.status[w.id] === 'mastered').length;
+
+      let html = '';
+
+      subsets.forEach((set, idx) => {
+        const mCount = set.filter(w => state.status[w.id] === 'mastered').length;
+        const isComplete = set.length > 0 && mCount === set.length;
+        const isActive = state.queueMode === `set-${idx}`;
+
+        let cls = 'bg-slate-800/90 text-slate-300 border-slate-700 hover:border-slate-500';
+        if (isActive) {
+          cls = 'bg-sky-500/20 text-sky-200 border-sky-400/70 shadow-sm';
+        } else if (isComplete) {
+          cls = 'bg-emerald-950/50 text-emerald-300 border-emerald-600/50 hover:border-emerald-500';
+        }
+
+        html += `
+          <button onclick="setQueueMode('set-${idx}')" class="shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${cls}">
+            <span>Set ${idx + 1}</span>
+            <span class="font-mono text-[10px] ${isComplete ? 'text-emerald-300' : isActive ? 'text-sky-300' : 'text-slate-400'}">${mCount}/${set.length}</span>
+          </button>
+        `;
+      });
+
+      // All Day Words pill
+      const isAll = state.queueMode === 'all';
+      html += `
+        <button onclick="setQueueMode('all')" class="shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${isAll ? 'bg-sky-500/20 text-sky-200 border-sky-400/70' : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:border-slate-500'}">
+          <span>All ${dayWords.length || 36}</span>
+          <span class="font-mono text-[10px] ${isAll ? 'text-sky-300' : 'text-slate-400'}">${allMastered}/${dayWords.length}</span>
+        </button>
+      `;
+
+      // Miss Pile pill
+      const isMiss = state.queueMode === 'missed';
+      html += `
+        <button onclick="setQueueMode('missed')" class="shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${isMiss ? 'bg-amber-500/20 text-amber-200 border-amber-400/70' : missedCount > 0 ? 'bg-amber-950/40 text-amber-300 border-amber-700/60 hover:border-amber-500' : 'bg-slate-800/70 text-slate-400 border-slate-700'}">
+          <span>Miss</span>
+          <span class="font-mono text-[10px]">${missedCount}</span>
+        </button>
+      `;
+
+      bar.innerHTML = html;
+
+      // Update active queue label
+      const labelEl = document.getElementById('active-queue-label');
+      if (dayWords.length === 0) {
+        labelEl.textContent = `Day ${state.currentDay} (0 words)`;
+      } else if (state.queueMode === 'all') {
+        labelEl.textContent = `Full Day (${dayWords.length} words)`;
+      } else if (state.queueMode === 'missed') {
+        labelEl.textContent = `Miss Pile (${missedCount})`;
+      } else if (state.queueMode.startsWith('set-')) {
+        const idx = parseInt(state.queueMode.split('-')[1], 10);
+        const start = idx * SUBSET_SIZE + 1;
+        const end = Math.min((idx + 1) * SUBSET_SIZE, dayWords.length);
+        labelEl.textContent = `Set ${idx + 1} (Words ${start}–${end})`;
+      }
+    }
+
+    function setQueueMode(mode) {
+      state.queueMode = mode;
+      state.currentIndex = 0;
+      state.flipped = false;
+      renderSubsetBar();
+      renderCard();
+    }
+
+    function checkSubsetCompletionBanner() {
+      const banner = document.getElementById('subset-complete-banner');
+      const nextBtn = document.getElementById('btn-next-subset');
+      const dayWords = getDayWords();
+      const subsets = getSubsets(dayWords);
+
+      if (state.queueMode.startsWith('set-') && dayWords.length > 0) {
+        const idx = parseInt(state.queueMode.split('-')[1], 10);
+        const set = subsets[idx];
+        const allDone = set && set.length > 0 && set.every(w => state.status[w.id] === 'mastered');
+        if (allDone) {
+          banner.classList.remove('hidden');
+          if (idx + 1 < subsets.length) {
+            nextBtn.textContent = `Next: Set ${idx + 2} →`;
+            nextBtn.onclick = () => setQueueMode(`set-${idx + 1}`);
+          } else {
+            nextBtn.textContent = `Branch to All ${dayWords.length} →`;
+            nextBtn.onclick = () => setQueueMode('all');
+          }
+          return;
+        }
+      }
+      banner.classList.add('hidden');
+    }
+
+    function renderCard() {
+      const dayWords = getDayWords();
+      const queue = getActiveQueue();
+      const cardContainer = document.getElementById('card-container');
+      const gradeRow = document.getElementById('grade-row');
+      const emptyDayState = document.getElementById('empty-day-state');
+      const emptyMissState = document.getElementById('empty-miss-state');
+
+      // Day has no words imported yet
+      if (dayWords.length === 0) {
+        cardContainer.classList.add('hidden');
+        gradeRow.classList.add('hidden');
+        emptyMissState.classList.add('hidden');
+        emptyDayState.classList.remove('hidden');
+        document.getElementById('empty-day-title').textContent = `No words loaded for Day ${state.currentDay} yet`;
+        checkSubsetCompletionBanner();
+        return;
+      }
+
+      emptyDayState.classList.add('hidden');
+
+      // Empty Miss Pile
+      if (queue.length === 0) {
+        cardContainer.classList.add('hidden');
+        gradeRow.classList.add('hidden');
+        emptyMissState.classList.remove('hidden');
+        checkSubsetCompletionBanner();
+        return;
+      }
+
+      cardContainer.classList.remove('hidden');
+      gradeRow.classList.remove('hidden');
+      emptyMissState.classList.add('hidden');
+
+      if (state.currentIndex >= queue.length) state.currentIndex = 0;
+      if (state.currentIndex < 0) state.currentIndex = queue.length - 1;
+
+      const word = queue[state.currentIndex];
+      const st = state.status[word.id] || 'new';
+
+      document.getElementById('card-index').textContent = `#${word.id} · ${state.currentIndex + 1}/${queue.length}`;
+      document.getElementById('card-hanzi').textContent = word.hanzi;
+      document.getElementById('card-pinyin').textContent = word.pinyin;
+      document.getElementById('card-meaning').textContent = word.meaning;
+      document.getElementById('card-front-meaning').textContent = word.meaning;
+      document.getElementById('card-example-zh').textContent = word.example || '—';
+      document.getElementById('card-example-py').textContent = word.exPinyin || '';
+      document.getElementById('card-example-en').textContent = word.exMeaning || '';
+
+      const badge = document.getElementById('card-status-badge');
+      if (st === 'mastered') {
+        badge.textContent = 'Mastered';
+        badge.className = 'px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-700/60 text-[11px] font-medium';
+      } else if (st === 'missed') {
+        badge.textContent = 'Missed';
+        badge.className = 'px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-700/60 text-[11px] font-medium';
+      } else {
+        badge.textContent = 'New';
+        badge.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-medium';
+      }
+
+      const showPinyin = document.getElementById('toggle-pinyin').checked;
+      const showMeaningFront = document.getElementById('toggle-meaning-front').checked;
+
+      document.getElementById('card-pinyin').classList.toggle('hidden', !showPinyin && !state.flipped);
+      document.getElementById('card-front-meaning').classList.toggle('hidden', !showMeaningFront || state.flipped);
+      document.getElementById('card-back').classList.toggle('hidden', !state.flipped);
+      document.getElementById('card-tap-hint').classList.toggle('hidden', state.flipped);
+
+      checkSubsetCompletionBanner();
+    }
+
+    function flipCard() {
+      state.flipped = !state.flipped;
+      renderCard();
+    }
+
+    function gradeCard(result) {
+      const queue = getActiveQueue();
+      if (!queue.length) return;
+      const word = queue[state.currentIndex];
+      state.status[word.id] = result;
+      saveState();
+      updateStats();
+      renderSubsetBar();
+      renderWordList();
+
+      if (result === 'missed') {
+        showToast(`Added "${word.hanzi}" to Miss Pile`);
+      }
+
+      state.flipped = false;
+      if (state.queueMode === 'missed' && result === 'mastered') {
+        // Stay at same index so next missed word shifts into view
+      } else {
+        state.currentIndex++;
+      }
+      renderCard();
+    }
+
+    // Tone Trainer Rendering
+    function renderToneTrainer() {
+      const pad = document.getElementById('tone-pad');
+      pad.innerHTML = TONES_DATA.map(t => `
+        <button onclick="speak('${t.hanzi}', 0.75)" class="group bg-surface2/70 hover:bg-slate-800 border border-slate-700/80 hover:border-sky-500/60 rounded-xl p-4 text-left flex flex-col justify-between transition">
+          <div class="flex items-center justify-between w-full">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">${t.label}</span>
+            <svg class="w-4 h-4 text-slate-500 group-hover:text-sky-400 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+          </div>
+          <svg viewBox="0 0 100 80" class="w-full h-16 my-2">
+            <line x1="10" y1="20" x2="90" y2="20" stroke="#1e293b" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="10" y1="45" x2="90" y2="45" stroke="#1e293b" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="10" y1="70" x2="90" y2="70" stroke="#1e293b" stroke-width="1" stroke-dasharray="3,3"/>
+            <path d="${t.path}" fill="none" stroke="${t.color}" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div class="flex items-baseline gap-2">
+              <span class="font-zh text-2xl font-bold text-white">${t.hanzi}</span>
+              <span class="text-base font-medium" style="color:${t.color}">${t.pinyin}</span>
+            </div>
+            <div class="text-xs text-slate-300 mt-0.5">${t.meaning}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${t.cue}</div>
+          </div>
+        </button>
+      `).join('');
+
+      const sandhiPad = document.getElementById('sandhi-pad');
+      sandhiPad.innerHTML = SANDHI_DATA.map(s => `
+        <div class="bg-surface2/70 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold text-sky-400">${s.title}</div>
+            <div class="flex items-center gap-3 mt-2">
+              <span class="font-zh text-3xl font-bold text-white">${s.hanzi}</span>
+              <div class="text-sm">
+                <span class="text-slate-400 line-through">${s.written}</span>
+                <span class="text-slate-500 mx-1.5">→</span>
+                <span class="text-emerald-300 font-semibold">${s.spoken}</span>
+                <div class="text-xs text-slate-400 mt-0.5">${s.meaning}</div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400 mt-2 leading-relaxed">${s.note}</p>
+          </div>
+          <div class="flex items-center gap-2 pt-2">
+            <button onclick="speak('${s.hanzi}', 0.85)" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-medium transition">Play Normal</button>
+            <button onclick="speak('${s.hanzi}', 0.6)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-medium transition">Play Slow 0.6×</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Word List Rendering (for current Day)
+    function renderWordList() {
+      const tbody = document.getElementById('word-table-body');
+      const q = state.searchQuery.trim().toLowerCase();
+      const dayWords = getDayWords();
+
+      const filtered = dayWords.filter(w => {
+        const st = state.status[w.id] || 'new';
+        if (state.listFilter !== 'all' && st !== state.listFilter) return false;
+        if (!q) return true;
+        return w.hanzi.toLowerCase().includes(q)
+          || w.pinyin.toLowerCase().includes(q)
+          || w.meaning.toLowerCase().includes(q)
+          || (w.example && w.example.toLowerCase().includes(q));
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-sm">No words found for Day ${state.currentDay}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(w => {
+        const st = state.status[w.id] || 'new';
+        let badge = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[11px]">New</span>';
+        if (st === 'mastered') badge = '<span class="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-700/60 text-[11px]">Mastered</span>';
+        if (st === 'missed') badge = '<span class="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-700/60 text-[11px]">Missed</span>';
+
+        const safeHanzi = w.hanzi.replace(/'/g, "\\'");
+        const safeEx = (w.example || '').replace(/'/g, "\\'");
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4 font-mono text-xs text-slate-500">${w.id}</td>
+            <td class="py-3 px-4">
+              <div class="font-zh text-lg font-semibold text-white leading-tight">${w.hanzi}</div>
+              <div class="text-xs text-sky-400 mt-0.5">${w.pinyin}</div>
+            </td>
+            <td class="py-3 px-4 text-slate-200 text-xs sm:text-sm">${w.meaning}</td>
+            <td class="py-3 px-4 hidden md:table-cell">
+              <div class="font-zh text-sm text-slate-200">${w.example || '—'}</div>
+              <div class="text-[11px] text-slate-400">${w.exPinyin || ''}</div>
+            </td>
+            <td class="py-3 px-4">${badge}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              <button onclick="speak('${safeHanzi}')" class="px-2.5 py-1.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 text-xs font-medium transition">Word</button>
+              ${w.example ? `<button onclick="speak('${safeEx}')" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-medium transition">Phrase</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Tabs Navigation
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('border-sky-400', 'text-sky-400');
+          b.classList.add('border-transparent', 'text-slate-400');
+        });
+        btn.classList.add('border-sky-400', 'text-sky-400');
+        btn.classList.remove('border-transparent', 'text-slate-400');
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+      });
+    });
+
+    // Event Bindings
+    document.getElementById('day-select').addEventListener('change', e => setDay(e.target.value));
+    document.getElementById('btn-day-prev').addEventListener('click', () => setDay(state.currentDay - 1));
+    document.getElementById('btn-day-next').addEventListener('click', () => setDay(state.currentDay + 1));
+
+    document.getElementById('toggle-pinyin').addEventListener('change', renderCard);
+    document.getElementById('toggle-meaning-front').addEventListener('change', renderCard);
+    document.getElementById('card-face').addEventListener('click', flipCard);
+    document.getElementById('btn-flip').addEventListener('click', flipCard);
+    document.getElementById('btn-prev').addEventListener('click', () => { state.currentIndex--; state.flipped = false; renderCard(); });
+    document.getElementById('btn-next').addEventListener('click', () => { state.currentIndex++; state.flipped = false; renderCard(); });
+    document.getElementById('btn-grade-missed').addEventListener('click', () => gradeCard('missed'));
+    document.getElementById('btn-grade-got').addEventListener('click', () => gradeCard('mastered'));
+
+    document.getElementById('btn-audio-normal').addEventListener('click', () => {
+      const q = getActiveQueue();
+      if (q.length) speak(q[state.currentIndex].hanzi);
+    });
+    document.getElementById('btn-audio-slow').addEventListener('click', () => {
+      const q = getActiveQueue();
+      if (q.length) speak(q[state.currentIndex].hanzi, 0.6);
+    });
+    document.getElementById('btn-audio-example').addEventListener('click', e => {
+      e.stopPropagation();
+      const q = getActiveQueue();
+      if (q.length && q[state.currentIndex].example) speak(q[state.currentIndex].example);
+    });
+
+    document.getElementById('search-input').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderWordList();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.listFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn text-xs font-medium px-3 py-1.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700';
+        });
+        btn.className = 'filter-btn text-xs font-medium px-3 py-1.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        renderWordList();
+      });
+    });
+
+    document.getElementById('voice-select').addEventListener('change', e => {
+      state.voiceURI = e.target.value;
+      saveState();
+    });
+
+    document.getElementById('rate-slider').addEventListener('input', e => {
+      state.rate = parseFloat(e.target.value);
+      updateRateLabel();
+      saveState();
+    });
+
+    // Import Handler
+    document.getElementById('btn-import').addEventListener('click', () => {
+      const raw = document.getElementById('import-textarea').value.trim();
+      const targetDay = parseInt(document.getElementById('import-day-select').value, 10) || state.currentDay;
+      if (!raw) {
+        showToast('Paste pipe lines or JSON first');
+        return;
+      }
+
+      let imported = [];
+      try {
+        if (raw.startsWith('[')) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) imported = parsed;
+        } else {
+          const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          imported = lines.map(line => {
+            const parts = line.split('|').map(p => p.trim());
+            return {
+              hanzi: parts[0] || '',
+              pinyin: parts[1] || '',
+              meaning: parts[2] || '',
+              example: parts[3] || '',
+              exPinyin: parts[4] || '',
+              exMeaning: parts[5] || ''
+            };
+          }).filter(w => w.hanzi && w.meaning);
+        }
+      } catch (err) {
+        showToast('Could not parse input. Check format.');
+        return;
+      }
+
+      const existingHanzi = new Set(state.words.map(w => w.hanzi));
+      let nextId = state.words.reduce((max, w) => Math.max(max, w.id), 0) + 1;
+      let addedCount = 0;
+
+      imported.forEach(item => {
+        if (item.hanzi && !existingHanzi.has(item.hanzi)) {
+          const newWord = {
+            id: nextId++,
+            day: item.day ? Number(item.day) : targetDay,
+            hanzi: item.hanzi,
+            pinyin: item.pinyin || '',
+            meaning: item.meaning || '',
+            example: item.example || '',
+            exPinyin: item.exPinyin || '',
+            exMeaning: item.exMeaning || ''
+          };
+          state.words.push(newWord);
+          state.status[newWord.id] = 'new';
+          existingHanzi.add(newWord.hanzi);
+          addedCount++;
+        }
+      });
+
+      saveState();
+      if (state.currentDay !== targetDay && addedCount > 0) {
+        setDay(targetDay);
+      } else {
+        updateStats();
+        renderSubsetBar();
+        renderCard();
+        renderWordList();
+      }
+      document.getElementById('import-textarea').value = '';
+      showToast(`Imported ${addedCount} word${addedCount === 1 ? '' : 's'} into Day ${targetDay}`);
+    });
+
+    // Reset Buttons
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      state.words.forEach(w => { state.status[w.id] = 'new'; });
+      state.currentIndex = 0;
+      state.flipped = false;
+      saveState();
+      updateStats();
+      renderSubsetBar();
+      renderCard();
+      renderWordList();
+      showToast('Progress reset to New');
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      state.words = [...DEFAULT_WORDS];
+      state.status = {};
+      state.words.forEach(w => { state.status[w.id] = 'new'; });
+      state.currentDay = 1;
+      state.queueMode = 'set-0';
+      state.currentIndex = 0;
+      state.flipped = false;
+      document.getElementById('day-select').value = 1;
+      document.getElementById('import-day-select').value = 1;
+      saveState();
+      updateStats();
+      renderSubsetBar();
+      renderCard();
+      renderWordList();
+      showToast('Restored original 36 Day 1 words');
+    });
+
+    // Keyboard Shortcuts (active on Drill tab)
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const drillVisible = !document.getElementById('tab-drill').classList.contains('hidden');
+      if (!drillVisible) return;
+
+      const q = getActiveQueue();
+      if (!q.length) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipCard();
+      } else if (e.key === 'a' || e.key === 'A') {
+        speak(q[state.currentIndex].hanzi);
+      } else if (e.key === 's' || e.key === 'S') {
+        speak(q[state.currentIndex].hanzi, 0.6);
+      } else if (e.key === '1') {
+        gradeCard('missed');
+      } else if (e.key === '2') {
+        gradeCard('mastered');
+      } else if (e.key === 'ArrowRight') {
+        state.currentIndex++; state.flipped = false; renderCard();
+      } else if (e.key === 'ArrowLeft') {
+        state.currentIndex--; state.flipped = false; renderCard();
+      }
+    });
+
+    // Initialize
+    loadState();
+    initDaySelectors();
+    document.getElementById('rate-slider').value = state.rate;
+    updateRateLabel();
+    updateStats();
+    renderToneTrainer();
+    renderSubsetBar();
+    renderCard();
+    renderWordList();
+    populateVoices();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+  </script>
+</body>
+</html>
